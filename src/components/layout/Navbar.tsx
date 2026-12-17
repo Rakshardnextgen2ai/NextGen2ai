@@ -14,6 +14,7 @@ const navLinks = [
   { name: "Services", href: "/services" },
   { name: "Portfolio", href: "/Portfolio" },
   { name: "Pricing", href: "/Pricing" },
+  { name: "Blog", href: "/blog" },
 ];
 
 export function Navbar() {
@@ -32,8 +33,8 @@ export function Navbar() {
     <header className="fixed top-4 md:top-6 left-0 right-0 z-50 px-4 md:px-8 xl:px-16 pointer-events-none">
       <div
         className={`w-full max-w-[1920px] mx-auto pointer-events-auto rounded-full transition-all duration-300 border ${isScrolled
-          ? "bg-[#09070E]/95 backdrop-blur-2xl border-emerald-500/5 shadow-[0_15px_40px_rgba(0,0,0,0.8)] py-3 px-6 md:px-10"
-          : "bg-[#0B0910]/90 backdrop-blur-xl border-white/10 shadow-[0_10px_35px_rgba(0,0,0,0.6)] py-3.5 px-6 md:px-10"
+          ? "bg-[#0A1633]/95 backdrop-blur-2xl border-[#3068F8]/30 shadow-[0_15px_40px_rgba(0,0,0,0.8)] py-3 px-6 md:px-10"
+          : "bg-[#0A1633]/90 backdrop-blur-xl border-[#3068F8]/20 shadow-[0_10px_35px_rgba(0,0,0,0.6)] py-3.5 px-6 md:px-10"
           } flex items-center justify-between relative`}
       >
         <Link href="/" className="flex items-center gap-3 group">
@@ -53,7 +54,7 @@ export function Navbar() {
             <Link
               key={link.name}
               href={link.href}
-              className="text-2xl font-medium text-white/90 hover:text-white px-4 py-2 rounded-full hover:bg-white/5 transition-all duration-200"
+              className="text-2xl font-medium text-white/90 hover:text-white px-4 py-2 rounded-full hover:bg-white/10 transition-all duration-200"
             >
               {link.name}
             </Link>
@@ -69,7 +70,8 @@ export function Navbar() {
 
         {/* Mobile Menu Toggle */}
         <button
-          className="md:hidden text-white p-2 rounded-full hover:bg-white/5 transition-colors"
+          aria-label="Toggle navigation menu"
+          className="md:hidden text-white p-2 rounded-full hover:bg-white/10 transition-colors"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
         >
           {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -82,14 +84,14 @@ export function Navbar() {
               initial={{ opacity: 0, y: 10, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.95 }}
-              className="absolute top-full left-0 right-0 mt-3 bg-[#0A0512] border border-white/10 rounded-3xl p-6 md:hidden flex flex-col gap-5 shadow-2xl"
+              className="absolute top-full left-0 right-0 mt-3 bg-[#0A1633]/95 backdrop-blur-xl border border-[#3068F8]/20 rounded-3xl p-6 md:hidden flex flex-col gap-5 shadow-2xl"
             >
               {navLinks.map((link) => (
                 <Link
                   key={link.name}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="text-2xl font-medium text-white hover:text-emerald-400 transition-colors"
+                  className="text-2xl font-medium text-white hover:text-[#60A5FA] transition-colors"
                 >
                   {link.name}
                 </Link>

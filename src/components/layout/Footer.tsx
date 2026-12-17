@@ -97,6 +97,7 @@ export function Footer() {
               <li><Link href="/about" className="text-[#8B92A5] font-medium hover:text-white transition-colors">About</Link></li>
               <li><Link href="/services" className="text-[#8B92A5] font-medium hover:text-white transition-colors">Services</Link></li>
               <li><Link href="/Portfolio" className="text-[#8B92A5] font-medium hover:text-white transition-colors">Portfolio</Link></li>
+              <li><Link href="/blog" className="text-[#8B92A5] font-medium hover:text-white transition-colors">Blog</Link></li>
               <li><Link href="/contact" className="text-[#8B92A5] font-medium hover:text-white transition-colors">Contact</Link></li>
               <li><Link href="/Pricing" className="text-[#8B92A5] font-medium hover:text-white transition-colors">Pricing</Link></li>
             </ul>

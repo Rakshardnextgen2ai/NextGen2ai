@@ -1,56 +1,119 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Phone, MessageSquare, X, Send, Bot } from "lucide-react";
+import {
+  Phone,
+  MessageSquare,
+  X,
+  Send,
+  Bot,
+  RotateCcw,
+  Sparkles,
+  CalendarCheck,
+} from "lucide-react";
+import type { ChatMessage, ChatResponsePayload } from "@/lib/nexora-knowledge";
+
+interface UIMessage extends ChatMessage {
+  showEnquiryAction?: boolean;
+}
+
+const INITIAL_SUGGESTIONS = [
+  "What services do you offer?",
+  "Industries we serve",
+  "View case studies",
+  "Book a consultation",
+];
+
+const INITIAL_GREETING: UIMessage = {
+  role: "assistant",
+  content:
+    "Hi there! I'm Nexora AI, your assistant for NextGen2AI. Ask me about our AI solutions, services, portfolio, or booking a project.",
+};
 
 export function FloatingContact() {
   const [isChatOpen, setIsChatOpen] = useState(false);
-  const [messages, setMessages] = useState([
-    { text: "Hi there! I am Nexora AI, your virtual assistant for NextGen2AI. How can I help you today?", isBot: true }
-  ]);
+  const [messages, setMessages] = useState<UIMessage[]>([INITIAL_GREETING]);
+  const [suggestions, setSuggestions] = useState<string[]>(INITIAL_SUGGESTIONS);
   const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const handleSend = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim()) return;
-
-    const userText = input;
-    const lowerInput = userText.toLowerCase();
-
-    // Add user message
-    setMessages(prev => [...prev, { text: userText, isBot: false }]);
-    setInput("");
-
-    // Determine dynamic bot reply
-    let botResponse = "Thanks for reaching out! One of our AI specialists will be with you shortly. For immediate assistance, feel free to use our WhatsApp or Phone contact options below.";
-
-    if (lowerInput.includes("pricing") || lowerInput.includes("cost") || lowerInput.includes("price") || lowerInput.includes("plans") || lowerInput.includes("buy")) {
-      botResponse = "Our pricing is divided into Basic (₹1500/yr), Standard (₹2000/yr), Advanced (₹2500/yr), and Mighty (₹3000/yr). We also offer monthly options! Check the Pricing page for full details.";
-    } else if (lowerInput.includes("service") || lowerInput.includes("what do you do") || lowerInput.includes("build") || lowerInput.includes("offer")) {
-      botResponse = "We offer Web Development, Mobile App Development, UI/UX Design, Cloud Computing, and cutting-edge Artificial Intelligence solutions to transform your business.";
-    } else if (lowerInput.includes("hello") || lowerInput.includes("hi ") || lowerInput === "hi" || lowerInput.includes("hey") || lowerInput.includes("nexora")) {
-      botResponse = "Hello! I am Nexora AI. How can I assist you with your digital transformation today?";
-    } else if (lowerInput.includes("contact") || lowerInput.includes("phone") || lowerInput.includes("call") || lowerInput.includes("number")) {
-      botResponse = "You can call or WhatsApp us instantly at +91 9538431415, or email us at office@nextgen2ai.com.";
-    } else if (lowerInput.includes("location") || lowerInput.includes("where") || lowerInput.includes("address") || lowerInput.includes("office")) {
-      botResponse = "Our headquarters is located at No-10 Aviansh Building Kundalahalli Gate, Vartur Marathahalli main road, Bangalore-560037, India.";
-    } else if (lowerInput.includes("portfolio") || lowerInput.includes("project") || lowerInput.includes("work") || lowerInput.includes("case study")) {
-      botResponse = "We've built CRM applications, Android Apps, AI Core systems, and more. You can view our full gallery on the Portfolio page!";
-    } else if (lowerInput.includes("team") || lowerInput.includes("who are you") || lowerInput.includes("staff") || lowerInput.includes("founder")) {
-      botResponse = "Our expert team consists of industry veterans like John Doe (CEO), Jane Smith (CTO), Mike Johnson (Lead Designer), and others dedicated to building the intelligent digital future.";
-    } else if (lowerInput.includes("about") || lowerInput.includes("mission") || lowerInput.includes("vision") || lowerInput.includes("why")) {
-      botResponse = "NextGen2AI is dedicated to building the intelligent digital future. We combine creativity with deep technical expertise to secure and scale your business.";
-    } else if (lowerInput.includes("ai") || lowerInput.includes("artificial intelligence") || lowerInput.includes("machine learning")) {
-      botResponse = "AI is at the core of what we do! From automated workflows to advanced data analytics, we integrate smart AI solutions directly into your applications.";
-    } else {
-      botResponse = "That's a great question! While I'm Nexora AI, our human specialists are also ready to assist. Please call us at +91 9538431415 or leave a message on our Contact page!";
+  useEffect(() => {
+    if (isChatOpen) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
+  }, [messages, isLoading, isChatOpen]);
 
-    // Simulate typing delay
-    setTimeout(() => {
-      setMessages(prev => [...prev, { text: botResponse, isBot: true }]);
-    }, 1000);
+  const sendMessage = async (rawText: string) => {
+    const trimmed = rawText.trim();
+    if (!trimmed || isLoading) return;
+
+    const userMsg: UIMessage = { role: "user", content: trimmed };
+    const nextHistory = [...messages, userMsg];
+
+    setMessages(nextHistory);
+    setInput("");
+    setIsLoading(true);
+
+    try {
+      const apiMessages: ChatMessage[] = nextHistory
+        .filter((_, idx) => idx > 0) // exclude static initial greeting from API turns
+        .map(({ role, content }) => ({ role, content }));
+
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: apiMessages }),
+      });
+
+      if (!res.ok) {
+        throw new Error(`Chat request failed with ${res.status}`);
+      }
+
+      const data = (await res.json()) as ChatResponsePayload;
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: data.reply,
+          showEnquiryAction: data.showEnquiryAction,
+        },
+      ]);
+
+      if (data.suggestions && data.suggestions.length > 0) {
+        setSuggestions(data.suggestions);
+      }
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content:
+            "I'm having trouble connecting right now. You can reach our team directly at +91-9538431415 or office@nextgen2ai.com, or open our quick enquiry form below.",
+          showEnquiryAction: true,
+        },
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void sendMessage(input);
+  };
+
+  const handleReset = () => {
+    if (isLoading) return;
+    setMessages([INITIAL_GREETING]);
+    setSuggestions(INITIAL_SUGGESTIONS);
+  };
+
+  const handleOpenEnquiry = () => {
+    setIsChatOpen(false);
+    window.dispatchEvent(new CustomEvent("open-enquiry-modal"));
   };
 
   return (
@@ -63,55 +126,121 @@ export function FloatingContact() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.9 }}
             transition={{ type: "spring", stiffness: 400, damping: 25 }}
-            className="bg-[#0A0512] border border-white/10 rounded-2xl shadow-[0_0_30px_rgba(16,185,129,0.15)] w-[320px] sm:w-[350px] mb-2 overflow-hidden flex flex-col"
+            className="bg-[#0A1633] border border-[#3068F8]/30 rounded-2xl shadow-[0_15px_50px_rgba(0,0,0,0.7),0_0_30px_rgba(48,104,248,0.2)] w-[330px] sm:w-[370px] mb-2 overflow-hidden flex flex-col"
           >
             {/* Header */}
-            <div className="bg-emerald-600 p-4 flex justify-between items-center">
+            <div className="bg-gradient-to-r from-[#0A1633] via-[#1E3A8A] to-[#065F46] p-4 flex justify-between items-center border-b border-white/10">
               <div className="flex items-center gap-3">
-                <div className="bg-white/20 p-2 rounded-full">
-                  <Bot size={20} className="text-white" />
+                <div className="bg-emerald-500/20 border border-emerald-400/40 p-2 rounded-full relative">
+                  <Bot size={20} className="text-emerald-300" />
+                  <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#0A1633]" />
                 </div>
                 <div>
-                  <h3 className="text-white font-bold leading-tight">Nexora AI</h3>
-                  <p className="text-white/80 text-xs">Intelligent Assistant</p>
+                  <h3 className="text-white font-bold leading-tight flex items-center gap-1.5">
+                    Nexora AI
+                    <Sparkles size={13} className="text-emerald-300" />
+                  </h3>
+                  <p className="text-white/75 text-xs">NextGen2AI Assistant</p>
                 </div>
               </div>
-              <button 
-                onClick={() => setIsChatOpen(false)}
-                className="text-white/80 hover:text-white transition-colors"
-              >
-                <X size={20} />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  aria-label="Reset chat"
+                  title="Reset chat"
+                  className="text-white/75 hover:text-white p-1.5 rounded-full hover:bg-white/10 transition-colors"
+                >
+                  <RotateCcw size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsChatOpen(false)}
+                  aria-label="Close chat"
+                  className="text-white/75 hover:text-white p-1.5 rounded-full hover:bg-white/10 transition-colors"
+                >
+                  <X size={18} />
+                </button>
+              </div>
             </div>
 
             {/* Chat Area */}
-            <div className="h-[300px] overflow-y-auto p-4 flex flex-col gap-3 bg-[#010103]">
+            <div className="h-[310px] overflow-y-auto p-4 flex flex-col gap-3 bg-[#040814]">
               {messages.map((msg, i) => (
-                <div 
-                  key={i} 
-                  className={`max-w-[85%] rounded-xl p-3 text-sm ${
-                    msg.isBot 
-                      ? "bg-white/10 text-white self-start rounded-tl-none border border-white/5" 
-                      : "bg-emerald-500 text-white self-end rounded-tr-none shadow-[0_0_15px_rgba(16,185,129,0.3)]"
+                <div
+                  key={i}
+                  className={`flex flex-col gap-2 max-w-[88%] ${
+                    msg.role === "assistant" ? "self-start" : "self-end"
                   }`}
                 >
-                  {msg.text}
+                  <div
+                    className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line ${
+                      msg.role === "assistant"
+                        ? "bg-white/10 text-white rounded-tl-none border border-white/10"
+                        : "bg-emerald-500 text-white rounded-tr-none shadow-[0_0_15px_rgba(16,185,129,0.3)]"
+                    }`}
+                  >
+                    {msg.content}
+                  </div>
+
+                  {msg.role === "assistant" && msg.showEnquiryAction && (
+                    <button
+                      type="button"
+                      onClick={handleOpenEnquiry}
+                      className="self-start inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 hover:text-white bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/30 px-3 py-1.5 rounded-full transition-colors"
+                    >
+                      <CalendarCheck size={13} />
+                      Open Quick Enquiry Form
+                    </button>
+                  )}
                 </div>
               ))}
+
+              {isLoading && (
+                <div className="self-start bg-white/10 border border-white/10 rounded-2xl rounded-tl-none px-4 py-3 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-bounce [animation-delay:0ms]" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-bounce [animation-delay:150ms]" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-bounce [animation-delay:300ms]" />
+                </div>
+              )}
+
+              <div ref={messagesEndRef} />
             </div>
 
+            {/* Quick Reply Chips */}
+            {suggestions.length > 0 && !isLoading && (
+              <div className="px-3 py-2 bg-[#070D1F] border-t border-white/10 flex flex-wrap gap-1.5">
+                {suggestions.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    onClick={() => void sendMessage(suggestion)}
+                    className="text-xs text-white/85 hover:text-white bg-white/5 hover:bg-[#3068F8]/25 border border-white/10 hover:border-[#3068F8]/50 rounded-full px-2.5 py-1 transition-colors"
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* Input Area */}
-            <form onSubmit={handleSend} className="p-3 bg-[#0A0512] border-t border-white/10 flex items-center gap-2">
-              <input 
-                type="text" 
-                placeholder="Type your message..." 
+            <form
+              onSubmit={handleSubmit}
+              className="p-3 bg-[#0A1633] border-t border-white/10 flex items-center gap-2"
+            >
+              <input
+                type="text"
+                placeholder="Ask Nexora AI anything..."
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                className="flex-1 bg-white/5 border border-white/10 rounded-full px-4 py-2 text-white text-sm focus:outline-none focus:border-emerald-500/50"
+                disabled={isLoading}
+                className="flex-1 bg-white/5 border border-white/10 rounded-full px-4 py-2 text-white text-sm placeholder:text-white/40 focus:outline-none focus:border-emerald-400/60 disabled:opacity-60"
               />
-              <button 
+              <button
                 type="submit"
-                className="bg-emerald-500 hover:bg-emerald-400 p-2 rounded-full text-white shadow-[0_0_10px_rgba(16,185,129,0.3)] transition-all"
+                disabled={isLoading || !input.trim()}
+                aria-label="Send message"
+                className="bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:hover:bg-emerald-500 p-2.5 rounded-full text-white shadow-[0_0_10px_rgba(16,185,129,0.3)] transition-all"
               >
                 <Send size={16} />
               </button>
@@ -123,6 +252,8 @@ export function FloatingContact() {
       <div className="flex flex-col gap-4 items-center">
         {/* Chat Bot Button */}
         <motion.button
+          type="button"
+          aria-label={isChatOpen ? "Close Nexora AI chat" : "Open Nexora AI chat"}
           onClick={() => setIsChatOpen(!isChatOpen)}
           initial={{ opacity: 0, scale: 0.8, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -131,12 +262,17 @@ export function FloatingContact() {
           whileTap={{ scale: 0.95 }}
           className="w-14 h-14 rounded-full bg-emerald-500 hover:bg-emerald-400 flex items-center justify-center text-white shadow-[0_0_20px_rgba(16,185,129,0.4)] border border-emerald-400/30 group relative z-50 transition-colors"
         >
-          {isChatOpen ? <X size={24} /> : <MessageSquare size={24} className="group-hover:animate-pulse" />}
+          {isChatOpen ? (
+            <X size={24} />
+          ) : (
+            <MessageSquare size={24} className="group-hover:animate-pulse" />
+          )}
         </motion.button>
 
         {/* Call Button */}
         <motion.a
           href="tel:+919538431415"
+          aria-label="Call NextGen2AI"
           initial={{ opacity: 0, scale: 0.8, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ delay: 0.2 }}
@@ -152,6 +288,7 @@ export function FloatingContact() {
           href="https://wa.me/919538431415"
           target="_blank"
           rel="noopener noreferrer"
+          aria-label="Chat on WhatsApp"
           initial={{ opacity: 0, scale: 0.8, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ delay: 0.3 }}
@@ -159,10 +296,10 @@ export function FloatingContact() {
           whileTap={{ scale: 0.95 }}
           className="w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#1EBE57] flex items-center justify-center text-white shadow-[0_0_20px_rgba(37,211,102,0.4)] border border-green-400/30 group relative transition-colors"
         >
-          <svg 
-            width="28" 
-            height="28" 
-            viewBox="0 0 24 24" 
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
             fill="currentColor"
             className="group-hover:animate-pulse"
           >

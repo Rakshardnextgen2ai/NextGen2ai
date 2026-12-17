@@ -4,6 +4,7 @@ import { Hero } from "../components/sections/Hero";
 import { TrustLogos } from "../components/sections/TrustLogos";
 import { About } from "../components/sections/About";
 import { Services } from "../components/sections/Services";
+import { AIDemoShowcase } from "../components/sections/AIDemoShowcase";
 import { CaseStudies } from "../components/sections/CaseStudies";
 import { Industries } from "../components/sections/Industries";
 import { Process } from "../components/sections/Process";
@@ -26,6 +27,7 @@ export default function Home() {
         <TrustLogos />
         <About />
         <Services />
+        <AIDemoShowcase />
         <CaseStudies />
         <Industries />
         <Process />

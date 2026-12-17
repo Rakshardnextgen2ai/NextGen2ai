@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
-export function EnquiryPopup() {
+export function EnquiryPopup({ autoOpen = true }: { autoOpen?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
@@ -29,19 +29,21 @@ export function EnquiryPopup() {
   });
 
   useEffect(() => {
-    // Show popup shortly after page load
-    const timer = setTimeout(() => {
-      setIsOpen(true);
-    }, 1500);
+    // Show popup shortly after page load when autoOpen is enabled
+    const timer = autoOpen
+      ? setTimeout(() => {
+          setIsOpen(true);
+        }, 1500)
+      : undefined;
 
     const handleOpen = () => setIsOpen(true);
     window.addEventListener("open-enquiry-modal", handleOpen);
 
     return () => {
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
       window.removeEventListener("open-enquiry-modal", handleOpen);
     };
-  }, []);
+  }, [autoOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

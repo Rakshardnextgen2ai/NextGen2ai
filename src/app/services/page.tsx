@@ -4,6 +4,8 @@ import { motion } from "motion/react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { FloatingContact } from "@/components/ui/FloatingContact";
+import { EnquiryPopup } from "@/components/ui/EnquiryPopup";
+import { AIDemoShowcase } from "@/components/sections/AIDemoShowcase";
 import {
   Palette,
   Monitor,
@@ -76,6 +78,7 @@ export default function ServicesPage() {
   return (
     <>
       <Navbar />
+      <EnquiryPopup autoOpen={false} />
       <FloatingContact />
       <main className="flex-1 bg-[#010103] pt-24">
 
@@ -158,6 +161,8 @@ export default function ServicesPage() {
             })}
           </div>
         </section>
+
+        <AIDemoShowcase />
 
       </main>
       <Footer />
